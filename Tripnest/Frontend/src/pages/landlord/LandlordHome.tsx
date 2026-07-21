@@ -12,6 +12,7 @@ import Button from '../../components/ui/Button';
 import Badge, { type BadgeTone } from '../../components/ui/Badge';
 import Avatar from '../../components/ui/Avatar';
 import AddListingModal from '../../components/landlord/AddListingModal';
+import LandlordHero from '../../components/landlord/LandlordHero';
 import EditListingModal from '../../components/landlord/EditListingModal';
 import { formatCedi } from '../../lib/format';
 import { useSession } from '../../store/authStore';
@@ -249,16 +250,18 @@ function Home({ data }: { data: OverviewData }) {
 
   return (
     <div className="space-y-6">
-      <div className="tn-rise flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">Welcome back, {firstName}</h1>
-          <p className="mt-1 text-muted">Here's how your properties are performing.</p>
-        </div>
-        <AddListingModal
-          triggerLabel="+ List a property"
-          onCreated={(l) => setListings((ls) => [l, ...ls])}
-        />
-      </div>
+      <LandlordHero
+        firstName={firstName}
+        listings={listings}
+        earnings={earnings}
+        verified={session?.verified ?? false}
+        action={
+          <AddListingModal
+            triggerLabel="+ List a property"
+            onCreated={(l) => setListings((ls) => [l, ...ls])}
+          />
+        }
+      />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard

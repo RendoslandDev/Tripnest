@@ -7,7 +7,7 @@ import Button from '../../components/ui/Button';
 import Avatar from '../../components/ui/Avatar';
 import Badge, { type BadgeTone } from '../../components/ui/Badge';
 import { formatCedi } from '../../lib/format';
-import { MailIcon, PhoneIcon } from '../../components/tenant/icons';
+import { MailIcon } from '../../components/tenant/icons';
 
 const STANDING: Record<TenantStanding, { tone: BadgeTone; label: string }> = {
   current: { tone: 'green', label: 'Up to date' },
@@ -18,7 +18,7 @@ const STANDING: Record<TenantStanding, { tone: BadgeTone; label: string }> = {
 function exportCsv(tenants: LandlordTenant[]) {
   const header = 'Name,Property,Email,Phone,Since,Lease ends,Monthly rent,Standing';
   const lines = tenants.map((t) =>
-    [t.name, t.property, t.email, t.phone, t.since, t.leaseEnd, t.monthlyRent, t.standing]
+    [t.name, t.property, t.email, t.since, t.leaseEnd, t.monthlyRent, t.standing]
       .map((v) => `"${String(v).replace(/"/g, '""')}"`)
       .join(','),
   );
@@ -72,9 +72,8 @@ function TenantsView({ tenants }: { tenants: LandlordTenant[] }) {
                 <td className="px-5 py-4"><Badge tone={STANDING[t.standing].tone}>{STANDING[t.standing].label}</Badge></td>
                 <td className="px-5 py-4">
                   <div className="flex justify-end gap-1.5">
-                    <a href={`tel:${t.phone.replace(/\s/g, '')}`} aria-label={`Call ${t.name}`} className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-gray-100 hover:text-ink">
-                      <PhoneIcon size={16} />
-                    </a>
+                    {/* No phone: the server stopped exposing tenant numbers — contact runs
+                        through in-app chat, so this used to render `tel:` with nothing after it. */}
                     <a href={`mailto:${t.email}`} aria-label={`Email ${t.name}`} className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-gray-100 hover:text-ink">
                       <MailIcon size={16} />
                     </a>

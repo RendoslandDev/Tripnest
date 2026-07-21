@@ -6,6 +6,7 @@ import {
 import { useAsync } from '../../hooks/useAsync';
 import AsyncBoundary from '../../components/AsyncBoundary';
 import Card from '../../components/ui/Card';
+import ListenButton from '../../components/ui/ListenButton';
 import Button from '../../components/ui/Button';
 import Badge, { type BadgeTone } from '../../components/ui/Badge';
 import { formatCedi } from '../../lib/format';
@@ -100,7 +101,19 @@ function AgreementsView({ initial }: { initial: Agreement[] }) {
 
       {summary && (
         <Card className="space-y-3 p-5">
-          <h3 className="font-semibold text-ink">What this agreement says</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-semibold text-ink">What this agreement says</h3>
+            {/* The point of the whole speech feature: nobody should sign a tenancy agreement
+                they cannot read. Hides itself when this language has no voice available. */}
+            <ListenButton
+              label="Listen"
+              text={[
+                summary.data.summary,
+                ...summary.data.keyTerms,
+                ...summary.data.yourObligations,
+              ].filter(Boolean).join('. ')}
+            />
+          </div>
           <p className="text-sm text-ink">{summary.data.summary}</p>
           {summary.data.keyTerms.length > 0 && (
             <div>

@@ -1,4 +1,4 @@
-import { ApiError, apiGet, apiGetList, apiPatch, apiPut } from './client';
+import { ApiError, apiGet, apiGetList, apiPatch, apiPost, apiPut } from './client';
 
 // Agent workspace endpoints: viewing requests assigned to the caller and the
 // caller's public directory profile (404 until first saved via PUT).
@@ -7,6 +7,8 @@ export interface ViewingRequestDto {
   viewingRequestId: string;
   agentId: string;
   tenantId: string;
+  /** Display name of the requesting tenant; absent on older servers. */
+  tenantName?: string | null;
   propertyId: string;
   scheduledAt: string;
   notes?: string | null;
@@ -23,6 +25,21 @@ export type ViewingRequestStatus = 'Confirmed' | 'Cancelled' | 'Completed';
 
 export function updateViewingRequestStatus(id: string, status: ViewingRequestStatus): Promise<unknown> {
   return apiPatch(`/api/agents/viewing-requests/${id}/status`, { status });
+}
+
+/** Turn down a viewing request outright, rather than leaving it Pending. */
+export function declineViewingRequest(id: string): Promise<ViewingRequestDto> {
+  return apiPatch<ViewingRequestDto>(`/api/agents/viewing-requests/${id}/decline`);
+}
+
+/** The tenant rates a completed viewing; feeds the agent's directory rating. */
+export function reviewViewingRequest(id: string, rating: number, comment?: string): Promise<ViewingRequestDto> {
+  return apiPost<ViewingRequestDto>(`/api/agents/viewing-requests/${id}/review`, { rating, comment });
+}
+
+/** An agent's public directory profile by id (for the tenant browsing agents). */
+export function getAgent(agentId: string): Promise<AgentProfileDto> {
+  return apiGet<AgentProfileDto>(`/api/agents/${agentId}`);
 }
 
 export const AGENT_STATUS_LABELS = ['Active', 'Inactive', 'Suspended'] as const;

@@ -162,6 +162,92 @@ export const apiDelete = <T>(path: string) => request<T>('DELETE', path);
 /** Multipart upload (photos, videos) — browser sets the boundary header. */
 export const apiUpload = <T>(path: string, form: FormData) => request<T>('POST', path, form);
 
+/** Bytes sent so far, for an upload progress UI. `ratio` is 0–1, or null when the size is unknown. */
+export interface UploadProgress {
+  loaded: number;
+  total: number;
+  ratio: number | null;
+}
+
+/**
+ * Multipart upload that reports real byte-level progress.
+ *
+ * `fetch` cannot observe request-body progress, so this uses XMLHttpRequest — the only
+ * way to show a bar that reflects what has actually left the device rather than an
+ * animation guessing at it. Everything else (envelope unwrapping, 401 refresh-and-retry,
+ * ApiError) matches `request`.
+ *
+ * Pass an AbortSignal to let the user cancel a large video mid-flight.
+ */
+export function apiUploadWithProgress<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (progress: UploadProgress) => void,
+  signal?: AbortSignal,
+  retried = false,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new ApiError('Upload cancelled', 0));
+      return;
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE_URL}${path}`);
+
+    const token = getAccessToken();
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+    xhr.upload.onprogress = (event) => {
+      onProgress?.({
+        loaded: event.loaded,
+        total: event.total,
+        ratio: event.lengthComputable && event.total > 0 ? event.loaded / event.total : null,
+      });
+    };
+
+    const abort = () => xhr.abort();
+    signal?.addEventListener('abort', abort);
+    const cleanup = () => signal?.removeEventListener('abort', abort);
+
+    xhr.onabort = () => { cleanup(); reject(new ApiError('Upload cancelled', 0)); };
+    xhr.onerror = () => { cleanup(); reject(new ApiError('Network error during upload', 0)); };
+
+    xhr.onload = () => {
+      cleanup();
+
+      // Same one-shot refresh-and-retry as `request`: a long upload can outlive the token.
+      if (xhr.status === 401 && token && !retried) {
+        void tryRefresh().then((ok) => {
+          if (ok) {
+            resolve(apiUploadWithProgress<T>(path, form, onProgress, signal, true));
+            return;
+          }
+          setTokens(null, null);
+          window.dispatchEvent(new Event('tripnest:unauthorized'));
+          reject(new ApiError('Your session expired. Please sign in again.', 401));
+        });
+        return;
+      }
+
+      let envelope: Envelope<T>;
+      try {
+        envelope = JSON.parse(xhr.responseText) as Envelope<T>;
+      } catch {
+        reject(new ApiError(`Upload to ${path} failed (${xhr.status})`, xhr.status));
+        return;
+      }
+      if (!envelope.success) {
+        reject(new ApiError(envelope.message || 'Upload failed', envelope.statusCode));
+        return;
+      }
+      resolve(envelope.data as T);
+    };
+
+    xhr.send(form);
+  });
+}
+
 /** Absolute URL for a backend-served asset path (e.g. /uploads/properties/x.jpg). */
 export function assetUrl(path: string): string {
   return /^https?:\/\//.test(path) ? path : `${API_ORIGIN}${path}`;

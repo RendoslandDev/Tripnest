@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  getMyViewingRequests, updateViewingRequestStatus,
+  getMyViewingRequests, updateViewingRequestStatus, declineViewingRequest,
   type ViewingRequestDto, type ViewingRequestStatus,
 } from '../../api/agentWorkspace';
 import { getProperties } from '../../api/properties';
@@ -17,6 +17,9 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Confirmed: 'green',
   Completed: 'gray',
   Cancelled: 'red',
+  // The backend distinguishes Declined (the agent turned it down) from Cancelled
+  // (called off). Both are red, but they are not the same event.
+  Declined: 'red',
 };
 
 interface Row extends ViewingRequestDto {
@@ -54,6 +57,23 @@ function Requests({ initial }: { initial: Row[] }) {
   const [busy, setBusy] = useState(false);
   const pending = useMemo(() => rows.filter((r) => r.status === 'Pending').length, [rows]);
 
+  /**
+   * Declining is its own endpoint and its own status — recording it as "Cancelled"
+   * (as this used to) loses the distinction between an agent turning a viewing down
+   * and the viewing being called off.
+   */
+  const decline = async (id: string) => {
+    setBusy(true);
+    try {
+      await declineViewingRequest(id);
+      setRows((rs) => rs.map((r) => (r.viewingRequestId === id ? { ...r, status: 'Declined' } : r)));
+    } catch {
+      // decline didn't go through — leave the row untouched
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const setStatus = async (id: string, status: ViewingRequestStatus) => {
     setBusy(true);
     try {
@@ -79,7 +99,7 @@ function Requests({ initial }: { initial: Row[] }) {
               </div>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                 <span className="flex items-center gap-1.5"><CalendarIcon size={14} /> {formatIsoDateFull(r.scheduledAt)}</span>
-                <span>Tenant {r.tenantId.slice(0, 8)}</span>
+                <span>{r.tenantName?.trim() || `Tenant ${r.tenantId.slice(0, 8)}`}</span>
               </div>
               {r.notes && <p className="mt-2 text-sm text-muted">“{r.notes}”</p>}
             </div>
@@ -87,7 +107,7 @@ function Requests({ initial }: { initial: Row[] }) {
               {r.status === 'Pending' && (
                 <>
                   <Button size="sm" disabled={busy} onClick={() => setStatus(r.viewingRequestId, 'Confirmed')}>Confirm</Button>
-                  <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" disabled={busy} onClick={() => setStatus(r.viewingRequestId, 'Cancelled')}>Decline</Button>
+                  <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" disabled={busy} onClick={() => decline(r.viewingRequestId)}>Decline</Button>
                 </>
               )}
               {r.status === 'Confirmed' && (

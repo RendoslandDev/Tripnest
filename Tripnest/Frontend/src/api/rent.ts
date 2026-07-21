@@ -23,6 +23,11 @@ export function getMyRentInvoices(): Promise<RentInvoiceDto[]> {
   return apiGetList<RentInvoiceDto>('/api/rent/mine');
 }
 
+/** The full rent schedule for one booking — tenant or the property's landlord. */
+export function getRentInvoicesForBooking(bookingId: string): Promise<RentInvoiceDto[]> {
+  return apiGetList<RentInvoiceDto>(`/api/rent/booking/${bookingId}`);
+}
+
 /** Starts payment; the response carries the gateway checkout link to redirect to. */
 export function payRentInvoice(invoiceId: string): Promise<RentInvoiceDto> {
   return apiPost<RentInvoiceDto>(`/api/rent/invoices/${invoiceId}/pay`);

@@ -1,9 +1,13 @@
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  MenuIcon, XIcon, BellIcon, MailIcon,
+  MenuIcon, XIcon, LogOutIcon, UserIcon,
 } from './icons';
-import { useSession } from '../../store/authStore';
-import { messagesPathForRole, profilePathForRole } from '../../lib/roleHome';
+import { MessagesMenu, NotificationsMenu } from './TopBarMenus';
+import { signOut, useSession } from '../../store/authStore';
+import { messagesPathForRole, notificationsPathForRole, profilePathForRole } from '../../lib/roleHome';
+import { avatarSrc } from '../../lib/profilePhoto';
+import { assetUrl } from '../../api/client';
 import Avatar from '../ui/Avatar';
 
 interface TopBarProps {
@@ -11,40 +15,29 @@ interface TopBarProps {
   sidebarOpen?: boolean;
 }
 
-/** Circular hairline icon button, Wander-style. */
-function IconButton({
-  children,
-  label,
-  onClick,
-}: {
-  children: React.ReactNode;
-  label: string;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      className="
-        flex h-10 w-10 items-center justify-center
-        rounded-full
-        border border-gray-100
-        bg-white/80
-        text-ink
-        backdrop-blur-sm
-        transition-all duration-300
-        hover:bg-brand-50
-        hover:text-brand
-      "
-    >
-      {children}
-    </button>
-  );
-}
-
 export default function TopBar({ onMenu, sidebarOpen = false }: TopBarProps) {
   const navigate = useNavigate();
   const session = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // The avatar is the only account affordance on every page, so it opens a menu rather than
+  // navigating — sign out has to be reachable from somewhere, and it previously wasn't.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const go = (path: string) => { setMenuOpen(false); navigate(path); };
 
   return (
     <div className="sticky top-3 z-30  sm:px-6">
@@ -69,21 +62,64 @@ export default function TopBar({ onMenu, sidebarOpen = false }: TopBarProps) {
       <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
         {session ? (
           <>
-            <IconButton label="Notifications" onClick={() => navigate('/notifications')}><BellIcon size={18} /></IconButton>
-            <IconButton label="Messages" onClick={() => navigate(messagesPathForRole(session.role))}><MailIcon size={18} />
-            </IconButton>
-           <button
-            onClick={() => navigate(profilePathForRole(session.role))}
-            aria-label="Account"
-            className="
-                overflow-hidden rounded-full
-                ring-2 ring-transparent
-                transition-all duration-300
-                hover:ring-brand-100
-            "
-          >
-                <Avatar name={session.name} size={40} />
-        </button>
+            {/* Both open a preview panel rather than navigating — "anything new?" shouldn't
+                cost you your place on the page. Paths stay role-aware so the full-page links
+                keep a workspace user inside their own shell. */}
+            <NotificationsMenu to={notificationsPathForRole(session.role)} />
+            <MessagesMenu to={messagesPathForRole(session.role)} />
+
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-label="Account menu"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                className="
+                    overflow-hidden rounded-full
+                    ring-2 ring-transparent
+                    transition-all duration-300
+                    hover:ring-brand-100
+                "
+              >
+                {/* Server path first (works on every device), local cache for instant
+                    post-upload feedback. `src` used to be omitted entirely, which is why
+                    this showed initials forever. */}
+                <Avatar
+                  name={session.name}
+                  src={avatarSrc(session.userId, session.photoPath, assetUrl)}
+                  size={40}
+                />
+              </button>
+
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
+                >
+                  <div className="border-b border-gray-100 px-4 py-3">
+                    <p className="truncate text-sm font-semibold text-ink">{session.name}</p>
+                    <p className="truncate text-xs text-muted">{session.email}</p>
+                    {session.tripNestId && (
+                      <p className="mt-1 truncate font-mono text-[11px] text-brand">{session.tripNestId}</p>
+                    )}
+                  </div>
+                  <button
+                    role="menuitem"
+                    onClick={() => go(profilePathForRole(session.role))}
+                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ink hover:bg-gray-50"
+                  >
+                    <UserIcon size={16} /> Account
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => { setMenuOpen(false); signOut(); navigate('/welcome'); }}
+                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"
+                  >
+                    <LogOutIcon size={16} /> Sign out
+                  </button>
+                </div>
+              )}
+            </div>
           </>
         ) : (
           <button

@@ -120,6 +120,18 @@ export interface ConversationResponseDto {
   propertyId?: string | null;
   createdAt: string;
   lastMessageAt?: string | null;
+
+  // Server-side enrichment, populated on every conversation path (list, get and create).
+  // otherUserName already falls back FullName → Username → "TripNest member" server-side,
+  // so it is safe to display directly.
+  otherUserId?: string | null;
+  otherUserName?: string | null;
+  lastMessagePreview?: string | null;
+  unreadCount?: number;
+  otherUserIsOnline?: boolean;
+  otherUserLastSeenAt?: string | null;
+  /** Whether the CALLER starred this chat (never the other party's flag). */
+  saved?: boolean;
 }
 
 export interface MessageResponseDto {
@@ -209,6 +221,8 @@ export interface AssistantReplyResponseDto {
   escalated: boolean;
   supportTicketId?: string | null;
   supportConversationId?: string | null;
+  /** Queued for a human, nobody accepted yet — show a wait, not a finished answer. */
+  awaitingAgent?: boolean;
 }
 
 export interface AssistantHistoryItemDto {
@@ -304,6 +318,7 @@ export interface ReservationDetailsResponseDto {
 }
 
 export interface LandlordTenantResponseDto {
+  // No `phone`: the server deliberately stopped exposing tenant numbers.
   tenantId: string;
   name?: string | null;
   email?: string | null;
@@ -395,7 +410,8 @@ export interface PropertyTourResponseDto {
 
 export interface PayoutResponseDto {
   payoutId: string;
-  escrowId: string;
+  /** Null when the payout came from a rent invoice or damage claim rather than an escrow. */
+  escrowId?: string | null;
   bookingId: string;
   grossAmount: number;
   feeAmount: number;
@@ -426,6 +442,8 @@ export interface PaymentMethodResponseDto {
 export interface ReviewResponseDto {
   reviewId: string;
   reviewerId: string;
+  /** Display name of the reviewer; falls back to an id fragment only if absent. */
+  reviewerName?: string | null;
   revieweeId: string;
   propertyId: string;
   rating: number;
@@ -551,15 +569,17 @@ export function mapNotification(dto: NotificationResponseDto): Notification {
 }
 
 export function mapConversation(dto: ConversationResponseDto, myUserId: string): Conversation {
-  const otherId = dto.user1Id === myUserId ? dto.user2Id : dto.user1Id;
+  const otherId = dto.otherUserId ?? (dto.user1Id === myUserId ? dto.user2Id : dto.user1Id);
   return {
     id: dto.conversationId,
-    // The conversation DTO carries ids only; profile names need a lookup.
-    name: `User ${otherId.slice(0, 8)}`,
+    // The server sends the participant's real name (already falling back to username, then a
+    // neutral label). Only if it's genuinely absent do we synthesise something from the id —
+    // rendering "User 3f2a9c1b" as a person's name is what this used to do unconditionally.
+    name: dto.otherUserName?.trim() || `User ${otherId.slice(0, 8)}`,
     role: dto.propertyId ? 'Property chat' : 'Direct',
-    lastMessage: '',
+    lastMessage: dto.lastMessagePreview ?? '',
     time: dto.lastMessageAt ? timeAgo(dto.lastMessageAt) : timeAgo(dto.createdAt),
-    unread: 0,
+    unread: dto.unreadCount ?? 0,
     otherUserId: otherId,
   };
 }
@@ -745,7 +765,6 @@ export function mapLandlordTenant(dto: LandlordTenantResponseDto): LandlordTenan
     name: dto.name ?? 'Tenant',
     property: dto.property ?? 'Property',
     email: dto.email ?? '',
-    phone: dto.phone ?? '',
     since: formatIsoDate(dto.since),
     leaseEnd: formatIsoDate(dto.leaseEnd),
     monthlyRent: dto.monthlyRent,

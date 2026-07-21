@@ -1,5 +1,5 @@
 import type { CalendarBooking, CalendarMonth, Listing } from '../types';
-import { apiDelete, apiGet, apiGetList, apiPost } from './client';
+import { API_ORIGIN, apiDelete, apiGet, apiGetList, apiPost } from './client';
 import type { BlockedDateDto } from './backend';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -157,4 +157,32 @@ export function syncExternalCalendar(id: string): Promise<ExternalCalendarDto> {
 
 export function removeExternalCalendar(id: string): Promise<unknown> {
   return apiDelete(`/api/calendar/external/${id}`);
+}
+
+// ---- Landlord blocked dates -------------------------------------------------------------------
+// Ranges the owner marks unavailable (renovation, personal use). Date-only by intent: the server
+// floors both ends to UTC midnight. Landlord-only and identity-verified.
+
+export interface BlockDatesInput {
+  /** ISO date; must be strictly before endDate or the server 400s. */
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}
+
+export function blockDates(propertyId: string, input: BlockDatesInput): Promise<BlockedDateDto> {
+  return apiPost<BlockedDateDto>(`/api/properties/${propertyId}/blocked-dates`, input);
+}
+
+export function unblockDates(propertyId: string, blockedDateId: string): Promise<unknown> {
+  return apiDelete(`/api/properties/${propertyId}/blocked-dates/${blockedDateId}`);
+}
+
+/**
+ * Public iCal URL for this listing — hand it to Airbnb/VRBO so they import TripNest's
+ * busy dates. This is a plain URL for the user to copy, not something to fetch: the
+ * endpoint returns text/calendar, not the JSON envelope. Token comes from `getFeedUrl`.
+ */
+export function icalFeedUrl(propertyId: string, token: string): string {
+  return `${API_ORIGIN}/api/calendar/${propertyId}.ics?token=${encodeURIComponent(token)}`;
 }

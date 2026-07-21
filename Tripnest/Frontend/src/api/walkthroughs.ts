@@ -1,4 +1,12 @@
-import { apiDelete, apiGetList, apiPatch, apiUpload } from './client';
+import {
+  apiDelete,
+  apiGet,
+  apiGetList,
+  apiPatch,
+  apiUpload,
+  apiUploadWithProgress,
+  type UploadProgress,
+} from './client';
 
 // Walkthrough video endpoints on TripNest.Core. Quirks the UI must respect:
 // video bytes are unreachable today (no static serving / streaming endpoint),
@@ -52,11 +60,20 @@ export function uploadWalkthroughFile(
   propertyId: string,
   title: string,
   file: File,
+  /** Byte-level progress. Omit for a fire-and-forget upload. */
+  onProgress?: (progress: UploadProgress) => void,
+  /** Abort a large video mid-flight. */
+  signal?: AbortSignal,
 ): Promise<WalkthroughResponseDto> {
   const form = new FormData();
   form.append('title', title);
   form.append('videoFile', file, file.name);
-  return apiUpload<WalkthroughResponseDto>(`/api/properties/${propertyId}/walkthrough`, form);
+  return apiUploadWithProgress<WalkthroughResponseDto>(
+    `/api/properties/${propertyId}/walkthrough`,
+    form,
+    onProgress,
+    signal,
+  );
 }
 
 export function deleteWalkthrough(propertyId: string, walkthroughId: string): Promise<unknown> {
@@ -86,4 +103,21 @@ export function reviewWalkthrough(
   rejectionReason?: string,
 ): Promise<unknown> {
   return apiPatch(`/api/properties/${propertyId}/walkthrough/review`, { approved, rejectionReason });
+}
+
+/**
+ * AI assist for the Agent/Admin reviewing a walkthrough: samples video frames and compares
+ * them against the listing's photos and description. Advisory only — approval stays a
+ * human decision. `videoFramesAnalysed: 0` means photo-only (no video, or ffmpeg absent).
+ */
+export interface WalkthroughAiCheckDto {
+  photosConsistentWithListing: boolean;
+  observations: string[];
+  redFlags: string[];
+  videoFramesAnalysed: number;
+  disclaimer: string;
+}
+
+export function getWalkthroughAiCheck(propertyId: string): Promise<WalkthroughAiCheckDto> {
+  return apiGet<WalkthroughAiCheckDto>(`/api/properties/${propertyId}/walkthrough/ai-check`);
 }

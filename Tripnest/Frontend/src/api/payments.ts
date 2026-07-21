@@ -39,6 +39,16 @@ export function downloadReceipt(receiptId: string): Promise<void> {
   return apiDownload(`/api/receipts/${receiptId}/download`, `tripnest-receipt-${receiptId.slice(0, 8)}.pdf`);
 }
 
+/** A single receipt (owner only). */
+export function getReceipt(receiptId: string): Promise<ReceiptResponseDto> {
+  return apiGet<ReceiptResponseDto>(`/api/receipts/${receiptId}`);
+}
+
+/** Receipts issued against one booking — the payment history for that stay. */
+export function getReceiptsForBooking(bookingId: string): Promise<ReceiptResponseDto[]> {
+  return apiGetList<ReceiptResponseDto>(`/api/receipts/booking/${bookingId}`);
+}
+
 // Saved payment methods, backed by /api/payments/methods. These are display
 // preferences — Paystack's hosted page still collects the instrument per charge.
 export async function getPaymentMethods(): Promise<PaymentMethod[]> {

@@ -86,9 +86,13 @@ function Overview({ data }: { data: OverviewData }) {
           index={3}
           to="/caretaker/requests"
           icon={<CardIcon size={18} />}
-          label="Earnings this month"
-          value={formatCedi(d.earningsThisMonth)}
-          sub={<span className="text-muted">Active assignment compensation</span>}
+          label="Monthly compensation"
+          value={formatCedi(d.monthlyCompensation)}
+          sub={
+            <span className="text-muted">
+              across {d.activeEngagements} active assignment{d.activeEngagements === 1 ? '' : 's'}
+            </span>
+          }
         />
       </div>
 
@@ -147,8 +151,14 @@ function Overview({ data }: { data: OverviewData }) {
           </Card>
 
           <Card className="p-5">
-            <h3 className="font-bold text-ink">Recent activity</h3>
-            <p className="mt-2 text-sm text-muted">{d.recentActivity.message}</p>
+            <h3 className="font-bold text-ink">This month</h3>
+            <p className="mt-2 text-sm text-muted">
+              {d.completedThisMonth === 0
+                ? 'No jobs completed yet this month.'
+                : `${d.completedThisMonth} job${d.completedThisMonth === 1 ? '' : 's'} completed this month.`}
+              {d.pendingRequests > 0 &&
+                ` ${d.pendingRequests} request${d.pendingRequests === 1 ? ' is' : 's are'} waiting on you.`}
+            </p>
           </Card>
 
           <Card className="border-ink! bg-ink! p-5 text-white">

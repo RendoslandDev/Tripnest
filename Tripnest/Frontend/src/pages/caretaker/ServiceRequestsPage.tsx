@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  getMyServiceRequests, acceptServiceRequest, updateServiceRequestStatus,
+  getMyServiceRequests, acceptServiceRequest, declineServiceRequest, updateServiceRequestStatus,
   type ServiceRequestDto,
 } from '../../api/caretakerWorkspace';
 import { getProperties } from '../../api/properties';
@@ -18,6 +18,8 @@ const STATUS: Record<string, { tone: BadgeTone; label: string }> = {
   InProgress: { tone: 'blue', label: 'In progress' },
   Completed: { tone: 'green', label: 'Completed' },
   Cancelled: { tone: 'red', label: 'Cancelled' },
+  // Distinct from Cancelled: the caretaker turned the job down before accepting it.
+  Declined: { tone: 'red', label: 'Declined' },
 };
 
 const TABS = ['All', 'Pending', 'Active', 'Completed'] as const;
@@ -80,6 +82,9 @@ function Requests({ initial }: { initial: Row[] }) {
   };
 
   const accept = (id: string) => mutate(id, () => acceptServiceRequest(id), 'Accepted');
+  // A caretaker could previously only accept work, never refuse it, even though the
+  // backend has always exposed a decline endpoint.
+  const decline = (id: string) => mutate(id, () => declineServiceRequest(id), 'Declined');
   const start = (id: string) => mutate(id, () => updateServiceRequestStatus(id, 'InProgress'), 'InProgress');
   const complete = (id: string) => mutate(id, () => updateServiceRequestStatus(id, 'Completed'), 'Completed');
 
@@ -126,7 +131,18 @@ function Requests({ initial }: { initial: Row[] }) {
                 </div>
                 <div className="flex shrink-0 gap-2">
                   {r.status === 'Pending' && (
-                    <Button size="sm" disabled={busy} onClick={() => accept(r.serviceRequestId)}>Accept</Button>
+                    <>
+                      <Button size="sm" disabled={busy} onClick={() => accept(r.serviceRequestId)}>Accept</Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-rose-600 hover:bg-rose-50"
+                        disabled={busy}
+                        onClick={() => decline(r.serviceRequestId)}
+                      >
+                        Decline
+                      </Button>
+                    </>
                   )}
                   {r.status === 'Accepted' && (
                     <Button size="sm" disabled={busy} onClick={() => start(r.serviceRequestId)}>Start work</Button>

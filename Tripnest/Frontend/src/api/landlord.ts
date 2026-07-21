@@ -1,5 +1,5 @@
 import type { Inquiry, InquiryStatus, LandlordBooking, LandlordReview, LandlordTenant } from '../types';
-import { apiGet, apiPatch, apiPost } from './client';
+import { apiGet, apiGetList, apiPatch, apiPost } from './client';
 import {
   formatIsoDate,
   mapInquiry,
@@ -53,7 +53,8 @@ export async function getLandlordReviews(): Promise<LandlordReview[]> {
       ).catch(() => null);
       return (page?.items ?? []).map((dto) => ({
         id: dto.reviewId,
-        guest: `Guest ${dto.reviewerId.slice(0, 8)}`,
+        // Server now sends the reviewer's name; the id fragment is a last resort only.
+        guest: dto.reviewerName?.trim() || `Guest ${dto.reviewerId.slice(0, 8)}`,
         listing: listing.title,
         rating: dto.rating,
         date: formatIsoDate(dto.createdAt),
@@ -66,4 +67,26 @@ export async function getLandlordReviews(): Promise<LandlordReview[]> {
     .flat()
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(({ createdAt: _createdAt, ...review }) => review);
+}
+
+// ---- Per-listing performance ------------------------------------------------------------------
+
+/**
+ * Bookings and realised revenue per listing, for the owner's portfolio view.
+ *
+ * `totalRevenue` counts only Completed bookings (money actually settled through receipts),
+ * so it is deliberately lower than the sum of everything booked. `averageRating` is not
+ * computed server-side yet and is always 0 — don't render it as a real rating.
+ */
+export interface PropertyPerformanceDto {
+  propertyId: string;
+  title: string;
+  totalBookings: number;
+  completedBookings: number;
+  totalRevenue: number;
+  averageRating: number;
+}
+
+export function getPropertiesPerformance(): Promise<PropertyPerformanceDto[]> {
+  return apiGetList<PropertyPerformanceDto>('/api/landlord/properties/performance');
 }

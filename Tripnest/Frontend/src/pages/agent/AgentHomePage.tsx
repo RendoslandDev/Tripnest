@@ -119,7 +119,7 @@ function Overview({ data }: { data: OverviewData }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-ink">{formatIsoDateFull(v.scheduledAt)}</p>
-                    <p className="truncate text-xs text-muted">{v.notes || `Tenant ${v.tenantId.slice(0, 8)}`}</p>
+                    <p className="truncate text-xs text-muted">{v.notes || v.tenantName?.trim() || `Tenant ${v.tenantId.slice(0, 8)}`}</p>
                   </div>
                   <Badge tone={v.status === 'Confirmed' ? 'green' : 'amber'}>{v.status}</Badge>
                 </Card>

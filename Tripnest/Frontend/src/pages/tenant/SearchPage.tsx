@@ -5,6 +5,8 @@ import AsyncBoundary from '../../components/AsyncBoundary';
 import PropertyCard from '../../components/tenant/PropertyCard';
 import { useT } from '../../lib/i18n';
 import { SearchIcon } from '../../components/tenant/icons';
+import NaturalSearch from '../../components/tenant/NaturalSearch';
+import { SkeletonCard } from '../../components/ui/Loading';
 
 const CATEGORIES = ['All', 'Apartments', 'Student Rooms', 'Short Stay'];
 type Sort = 'recommended' | 'price-asc' | 'price-desc' | 'rating';
@@ -32,6 +34,8 @@ export default function SearchPage() {
   return (
     <div>
       <h1 className="mb-6 text-3xl font-bold text-ink">Search Properties</h1>
+
+      <NaturalSearch />
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -77,6 +81,11 @@ export default function SearchPage() {
         state={state}
         loadingMessage="Loading properties…"
         errorMessage="Failed to load properties."
+        skeleton={
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }, (_, i) => <SkeletonCard key={i} />)}
+          </div>
+        }
       >
         {() => (
           <>

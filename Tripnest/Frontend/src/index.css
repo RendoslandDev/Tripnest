@@ -144,3 +144,81 @@
   }
 }
 
+
+/* --- Loading, buffering & progress ------------------------------------------
+   Shared motion for skeletons, upload progress and the customer-care wait.
+   Every animation here is switched off under prefers-reduced-motion at the
+   bottom of this block — a shimmer that can't be stopped is a barrier, not
+   a flourish. */
+
+/* Skeleton shimmer: a highlight sweeping across a neutral block. */
+@keyframes tn-shimmer {
+  from { background-position: -160% 0; }
+  to   { background-position: 260% 0; }
+}
+.tn-skeleton {
+  background-color: color-mix(in oklab, currentColor 10%, transparent);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, currentColor 12%, transparent) 45%,
+    color-mix(in oklab, currentColor 18%, transparent) 55%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: tn-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Indeterminate bar: we know work is happening, not how far along it is. */
+@keyframes tn-indeterminate {
+  0%   { transform: translateX(-100%) scaleX(.35); }
+  50%  { transform: translateX(20%)   scaleX(.55); }
+  100% { transform: translateX(150%)  scaleX(.35); }
+}
+.tn-bar-indeterminate {
+  animation: tn-indeterminate 1.35s cubic-bezier(.4, 0, .2, 1) infinite;
+  transform-origin: left center;
+}
+
+/* Moving stripes over a determinate bar — motion says "still working" even
+   while the percentage sits still on a slow connection. */
+@keyframes tn-stripes { from { background-position: 0 0; } to { background-position: 28px 0; } }
+.tn-bar-stripes {
+  background-image: linear-gradient(
+    115deg,
+    rgba(255,255,255,.28) 25%, transparent 25%,
+    transparent 50%, rgba(255,255,255,.28) 50%,
+    rgba(255,255,255,.28) 75%, transparent 75%
+  );
+  background-size: 28px 28px;
+  animation: tn-stripes .7s linear infinite;
+}
+
+/* Expanding rings — someone is being reached (customer-care handoff). */
+@keyframes tn-ring {
+  0%   { transform: scale(.85); opacity: .55; }
+  100% { transform: scale(2.1);  opacity: 0; }
+}
+.tn-ring { animation: tn-ring 2.2s cubic-bezier(.2,.6,.3,1) infinite; }
+.tn-ring--delay-1 { animation-delay: .73s; }
+.tn-ring--delay-2 { animation-delay: 1.46s; }
+
+/* Three-dot "still here" pulse for waiting copy. */
+@keyframes tn-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+.tn-dot { animation: tn-dot 1.4s ease-in-out infinite; }
+.tn-dot:nth-child(2) { animation-delay: .18s; }
+.tn-dot:nth-child(3) { animation-delay: .36s; }
+
+/* Success checkmark draw-on, for the end of an upload or a stage completing. */
+@keyframes tn-check { to { stroke-dashoffset: 0; } }
+.tn-check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: tn-check .45s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-skeleton { animation: none; background-image: none; }
+  .tn-bar-indeterminate { animation: none; transform: scaleX(1); }
+  .tn-bar-stripes { animation: none; background-image: none; }
+  .tn-ring { animation: none; opacity: .25; }
+  .tn-dot { animation: none; opacity: .7; }
+  .tn-check path { animation: none; stroke-dashoffset: 0; }
+}

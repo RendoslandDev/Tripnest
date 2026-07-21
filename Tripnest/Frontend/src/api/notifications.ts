@@ -1,5 +1,5 @@
 import type { Notification } from '../types';
-import { apiGet, apiPatch } from './client';
+import { apiDelete, apiGet, apiPatch } from './client';
 import { mapNotification, type NotificationResponseDto, type PagedResultDto } from './backend';
 
 export async function getNotifications(): Promise<Notification[]> {
@@ -57,4 +57,9 @@ export function markNotificationRead(id: string | number): Promise<unknown> {
 
 export function markAllNotificationsRead(): Promise<unknown> {
   return apiPatch('/api/notifications/mark-all-read');
+}
+
+/** Removes a notification permanently (owner only) — distinct from marking it read. */
+export function deleteNotification(id: string | number): Promise<unknown> {
+  return apiDelete(`/api/notifications/${id}`);
 }

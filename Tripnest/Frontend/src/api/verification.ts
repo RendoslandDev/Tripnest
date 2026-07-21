@@ -83,3 +83,19 @@ export async function startVerification(input: StartVerificationInput): Promise<
   });
   return mapStatus(dto);
 }
+
+/**
+ * Tells the server the on-device live capture (SmartSelfie) finished, so the result is
+ * picked up without waiting for the provider's webhook.
+ *
+ * A latency hint only — the webhook remains the source of truth, so it is safe if this
+ * call fails or never happens. `jobId` must match the job the server issued for this
+ * verification, otherwise it is rejected.
+ */
+export async function completeCapture(verificationId: string, jobId: string): Promise<VerificationStatus> {
+  const dto = await apiPost<VerificationStatusResponseDto>(
+    `/api/verification/${verificationId}/capture-complete`,
+    { jobId },
+  );
+  return mapStatus(dto);
+}

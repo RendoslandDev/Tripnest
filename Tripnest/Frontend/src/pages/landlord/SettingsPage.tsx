@@ -1,18 +1,18 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import IdentityVerification from '../../components/IdentityVerification';
-import { getMyProfile, updateMyProfile, uploadProfilePhoto } from '../../api/profile';
-import { cacheProfilePhoto, getCachedProfilePhoto } from '../../lib/profilePhoto';
+import { getMyProfile } from '../../api/profile';
 import { changePassword, deleteAccount } from '../../api/settings';
-import { ApiError, assetUrl } from '../../api/client';
-import Avatar from '../../components/ui/Avatar';
+import { ApiError } from '../../api/client';
 import ContactVerification from '../../components/ContactVerification';
 import { LogOutIcon, MailIcon, TrashIcon } from '../../components/tenant/icons';
 import { useAsync } from '../../hooks/useAsync';
-import { signOut, updateSession, useSession } from '../../store/authStore';
+import { signOut, useSession } from '../../store/authStore';
+import SignatureCard from '../../components/profile/SignatureCard';
+import ProfileHeader from '../../components/profile/ProfileHeader';
+import LanguageCard from '../../components/settings/LanguageCard';
+import DisplayNameCard from '../../components/settings/DisplayNameCard';
 
-const INPUT =
-  'w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-brand';
 const BTN_OUTLINE =
   'inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-gray-50';
 
@@ -184,54 +184,10 @@ export default function LandlordSettingsPage() {
   const session = useSession();
   const profile = useAsync(getMyProfile, []);
 
-  const [firstInitial = '', ...restName] = (session?.name ?? '').split(' ');
-  const [firstName, setFirstName] = useState(firstInitial);
-  const [lastName, setLastName] = useState(restName.join(' '));
-
-  // Profile photo — uploaded through POST /api/profile/photo. The stored path
-  // is served via /uploads once Core exposes it; Avatar falls back to initials.
+  // The upload itself now lives in ProfileHeader (clicking the avatar); this only tracks the
+  // path it hands back so the header keeps showing the new photo without a refetch.
   const [photoPath, setPhotoPath] = useState<string | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [photoError, setPhotoError] = useState('');
-  const photoRef = useRef<HTMLInputElement>(null);
   const effectivePhoto = photoPath ?? profile.data?.profilePhotoPath ?? null;
-
-  const pickPhoto = async (file: File | undefined) => {
-    if (!file || photoBusy) return;
-    setPhotoBusy(true);
-    setPhotoError('');
-    try {
-      const path = await uploadProfilePhoto(file);
-      // Core doesn't serve /uploads yet — keep a local copy so the avatar shows it.
-      if (session) await cacheProfilePhoto(session.userId, file);
-      setPhotoPath(path);
-    } catch (err) {
-      setPhotoError(err instanceof ApiError ? err.message : 'Could not upload that picture.');
-    } finally {
-      setPhotoBusy(false);
-      if (photoRef.current) photoRef.current.value = '';
-    }
-  };
-
-  // Full name — saved through PUT /api/profile/me.
-  const [nameSaving, setNameSaving] = useState(false);
-  const [nameStatus, setNameStatus] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const saveName = async () => {
-    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
-    if (!fullName || nameSaving) return;
-    setNameSaving(true);
-    setNameStatus(null);
-    try {
-      await updateMyProfile({ fullName });
-      updateSession({ name: fullName });
-      setNameStatus({ ok: true, text: 'Name updated.' });
-    } catch (err) {
-      setNameStatus({ ok: false, text: err instanceof ApiError ? err.message : 'Could not save your name.' });
-    } finally {
-      setNameSaving(false);
-    }
-  };
 
   const removeAccount = async () => {
     if (!window.confirm('Delete your TripNest account? This deactivates it permanently.')) return;
@@ -246,63 +202,31 @@ export default function LandlordSettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="border-b border-gray-200 pb-6">
-        <h1 className="text-xl font-semibold text-ink">Account</h1>
+      {/* Cover + clickable avatar, matching the tenant profile. The old header was a bare
+          heading over a static avatar with a separate "Upload new picture" button, which is
+          why the host side felt like the plainer half of the same product. */}
+      <ProfileHeader
+        name={session?.name ?? 'TripNest Host'}
+        roleLabel="Landlord"
+        email={profile.data?.email}
+        tripNestId={profile.data?.tripNestId}
+        verified={session?.verified ?? false}
+        photoPath={effectivePhoto}
+        onPhotoChanged={setPhotoPath}
+      />
+
+      <div className="mt-6 border-b border-gray-200 pb-6">
+        <h1 className="text-xl font-semibold text-ink">Account settings</h1>
         <p className="mt-0.5 text-sm text-muted">
-          Real-time information and activities of your property.
+          Your identity, security and how TripNest contacts you.
         </p>
       </div>
 
       <div className="divide-y divide-gray-200">
-        {/* Profile picture */}
-        <section className="flex flex-wrap items-center gap-5 py-8">
-          <Avatar
-            name={session?.name ?? 'TripNest Host'}
-            src={getCachedProfilePhoto(session?.userId) ?? (effectivePhoto ? assetUrl(effectivePhoto) : null)}
-            size={88}
-          />
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-ink">Profile picture</p>
-            <p className="text-sm text-muted">PNG, JPEG under 15MB</p>
-            {photoError && <p className="mt-1 text-sm text-rose-600" role="alert">{photoError}</p>}
-            {!photoError && photoPath && <p className="mt-1 text-sm text-brand">Picture uploaded.</p>}
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <input
-              ref={photoRef}
-              type="file"
-              accept="image/png,image/jpeg"
-              className="hidden"
-              onChange={(e) => void pickPhoto(e.target.files?.[0])}
-            />
-            <button type="button" className={BTN_OUTLINE} disabled={photoBusy} onClick={() => photoRef.current?.click()}>
-              {photoBusy ? 'Uploading…' : 'Upload new picture'}
-            </button>
-          </div>
-        </section>
 
-        {/* Full name */}
-        <section className="py-8">
-          <h2 className="mb-4 text-base font-semibold text-ink">Full name</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1.5 block text-sm text-muted">First name</span>
-              <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={INPUT} />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm text-muted">Last name</span>
-              <input value={lastName} onChange={(e) => setLastName(e.target.value)} className={INPUT} />
-            </label>
-          </div>
-          <div className="mt-4 flex items-center gap-3">
-            <button type="button" className={BTN_OUTLINE} disabled={nameSaving} onClick={() => void saveName()}>
-              {nameSaving ? 'Saving…' : 'Save name'}
-            </button>
-            {nameStatus && (
-              <span className={`text-sm ${nameStatus.ok ? 'text-brand' : 'text-rose-600'}`}>{nameStatus.text}</span>
-            )}
-          </div>
-        </section>
+        {/* Name is handled by DisplayNameCard further down: it states that a verified legal name
+            is locked to the Ghana Card and offers the username instead. This section contradicted
+            that outright — it invited an edit the server always rejects. */}
 
         {/* Contact email */}
         <section className="py-8">
@@ -321,6 +245,30 @@ export default function LandlordSettingsPage() {
               </div>
             </label>
             <ContactVerification kind="email" verified={session?.emailVerified ?? false} />
+          </div>
+        </section>
+
+        {/* Contact number — this page had no phone field at all, so a landlord could never see
+            or verify the number TripNest uses to reach them. Phone and email verify separately. */}
+        <section className="py-8">
+          <SectionHeading
+            title="Contact number"
+            desc="Used for booking alerts and safety messages. Only admins can see it — guests contact you through in-app chat."
+          />
+          <div className="space-y-4">
+            <label className="block">
+              <span className="mb-1.5 block text-sm text-muted">Phone</span>
+              <div className="flex items-center rounded-xl border border-gray-200 bg-gray-50 px-3.5">
+                <input
+                  type="tel"
+                  value={profile.data?.phone ?? ''}
+                  readOnly
+                  placeholder="No number on file"
+                  className="w-full bg-transparent px-2.5 py-2.5 text-sm text-ink outline-none"
+                />
+              </div>
+            </label>
+            <ContactVerification kind="phone" verified={session?.phoneVerified ?? false} />
           </div>
         </section>
 
@@ -349,6 +297,15 @@ export default function LandlordSettingsPage() {
 
         {/* Account security */}
         <section className="py-8">
+          {/* Landlords sign agreements too, so the signature belongs here — it used to exist
+              only on the tenant profile, leaving landlords unable to upload the signature that
+              gets stamped onto their own agreements. Language was tenant-only for the same reason. */}
+          <div className="mb-6 space-y-6">
+            <DisplayNameCard />
+            <SignatureCard />
+            <LanguageCard />
+          </div>
+
           <SectionHeading title="Account security" desc="Manage your account security." />
           <div className="flex flex-wrap gap-2">
             <button

@@ -1,7 +1,7 @@
 import type { Booking } from '../types';
-import { apiGetList, apiPost } from './client';
+import { apiGet, apiGetList, apiPost } from './client';
 import { mapBooking, type BookingResponseDto } from './backend';
-import { getProperties } from './properties';
+import { getProperties, getPropertyById } from './properties';
 
 export async function getBookings(): Promise<Booking[]> {
   // Booking DTOs carry only propertyId — join against listings for titles.
@@ -11,6 +11,13 @@ export async function getBookings(): Promise<Booking[]> {
   ]);
   const byId = new Map(properties.map((p) => [p.id, p]));
   return dtos.map((dto) => mapBooking(dto, byId.get(dto.propertyId)));
+}
+
+/** A single booking — the tenant or the property's landlord only. */
+export async function getBooking(bookingId: string): Promise<Booking> {
+  const dto = await apiGet<BookingResponseDto>(`/api/bookings/${bookingId}`);
+  const property = await getPropertyById(dto.propertyId).catch(() => undefined);
+  return mapBooking(dto, property);
 }
 
 // Postgres only accepts UTC timestamps; a bare YYYY-MM-DD deserializes as

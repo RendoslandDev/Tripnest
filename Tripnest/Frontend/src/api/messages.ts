@@ -1,6 +1,6 @@
 import type { ChatMessage, Conversation } from '../types';
 import { getSession } from '../store/authStore';
-import { apiGet, apiGetList, apiPatch, apiPost, apiUpload } from './client';
+import { apiDelete, apiGet, apiGetList, apiPatch, apiPost, apiUpload } from './client';
 import {
   mapConversation,
   mapMessage,
@@ -114,7 +114,34 @@ export function markConversationRead(conversationId: string | number): Promise<u
   return apiPatch(`/api/chat/conversations/${conversationId}/mark-read`);
 }
 
-// saved chat when conversation is opened or closed
-export function saveConversation(conversationId: string | number, saved: boolean) : Promise<{ id: string; saved: boolean } | null>{
-  return apiPatch(`/api/chat/conversation/${conversationId}/saved`, {saved})
+/**
+ * Star/unstar a conversation for the signed-in user only — the other participant's
+ * view is untouched. Idempotent.
+ *
+ * Uses the canonical plural path; the server also answers the singular
+ * `/conversation/{id}/saved` spelling as a back-compat alias.
+ */
+export function saveConversation(
+  conversationId: string | number,
+  saved: boolean,
+): Promise<ConversationResponseDto> {
+  return apiPatch<ConversationResponseDto>(`/api/chat/conversations/${conversationId}/saved`, { saved });
+}
+
+/** A single conversation, with the other party's name and presence already resolved. */
+export function getConversation(conversationId: string | number): Promise<ConversationResponseDto> {
+  return apiGet<ConversationResponseDto>(`/api/chat/conversations/${conversationId}`);
+}
+
+/** Removes the conversation for the caller. Participant-only. */
+export function deleteConversation(conversationId: string | number): Promise<unknown> {
+  return apiDelete(`/api/chat/conversations/${conversationId}`);
+}
+
+/**
+ * Marks one message read. For opening a thread prefer `markConversationRead`,
+ * which clears the whole unread count in a single call.
+ */
+export function markMessageRead(messageId: string): Promise<unknown> {
+  return apiPatch(`/api/chat/messages/${messageId}/read`);
 }

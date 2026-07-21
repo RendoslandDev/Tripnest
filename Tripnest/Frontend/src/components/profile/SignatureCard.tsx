@@ -3,6 +3,8 @@ import { getSignatureInfo, uploadSignature, type SignatureInfo } from '../../api
 import { useT } from '../../lib/i18n';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
+import PasswordInput from '../ui/PasswordInput';
+import { SignaturePenIcon } from '../tenant/icons';
 
 /**
  * The user's stored signature image — what gets stamped onto agreements when they sign. The first
@@ -51,7 +53,14 @@ export default function SignatureCard() {
 
   return (
     <Card className="p-6">
-      <h2 className="text-lg font-bold text-ink">{t('Signature')}</h2>
+      <h2 className="flex items-center gap-2.5 text-lg font-bold text-ink">
+        {/* A nib laying ink on a ruled line — this is the mark stamped onto agreements,
+            so the icon should read "sign here" rather than as a generic file. */}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand">
+          <SignaturePenIcon size={19} />
+        </span>
+        {t('Signature')}
+      </h2>
       <p className="mt-1 text-sm text-muted">
         {replacing
           ? `On file since ${info?.updatedAt ? new Date(info.updatedAt).toLocaleDateString() : '—'}. Used when you sign agreements.`
@@ -86,13 +95,15 @@ export default function SignatureCard() {
           </label>
           {replacing && (
             <>
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={setPassword}
                 placeholder="Account password (required to replace)"
+                label="Account password"
+                autoComplete="current-password"
                 required
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="flex items-center rounded-lg border border-gray-300 bg-white px-3 focus-within:border-brand"
+                inputClassName="w-full bg-transparent py-2 text-sm text-ink outline-none"
               />
               <input
                 value={ghanaCard}

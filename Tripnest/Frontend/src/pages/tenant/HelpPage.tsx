@@ -4,6 +4,8 @@ import Button from '../../components/ui/Button';
 import { SparkleIcon, MailIcon, ChevronDownIcon } from '../../components/tenant/icons';
 import { openAssistant } from '../../store/assistantStore';
 import { useT } from '../../lib/i18n';
+import SupportHandoff from '../../components/assistant/SupportHandoff';
+import { contactSupport, type AssistantReply } from '../../api/assistant';
 
 const FAQS = [
   { q: 'How do I know a listing is verified?', a: 'Every verified listing carries a TripNest ID and a green Verified badge after our team inspects the property and confirms ownership.' },
@@ -54,6 +56,7 @@ function ContactCard({ icon, label, value, href, onClick }: {
 
 export default function HelpPage() {
   const t = useT();
+  const [talkOpen, setTalkOpen] = useState(false);
   return (
     <div className="max-w-3xl">
       <h1 className="mb-6 text-3xl font-bold text-ink">{t('Help & Support')}</h1>
@@ -72,10 +75,71 @@ export default function HelpPage() {
         </div>
         <div className="mt-5 rounded-xl bg-brand-50 p-4">
           <p className="font-semibold text-ink">{t('Still need help?')}</p>
-          <p className="mb-3 text-sm text-muted">Ask the assistant — it loops in our support team whenever a human is needed.</p>
-          <Button size="sm" onClick={openAssistant}>{t('Contact support')}</Button>
+          <p className="mb-3 text-sm text-muted">
+            Ask the assistant, or go straight to a person — we'll queue you and tell you who picks it up.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={openAssistant}>{t('Ask the assistant')}</Button>
+            <Button size="sm" variant="dark" onClick={() => setTalkOpen(true)}>{t('Talk to a person')}</Button>
+          </div>
         </div>
       </Card>
+
+      {talkOpen && <TalkToAPerson onClose={() => setTalkOpen(false)} />}
     </div>
+  );
+}
+
+/**
+ * Queue for a human, then hold on the live wait screen.
+ *
+ * Note this never routes through the AI: reaching a person must work precisely when the
+ * assistant is down, which is when people need it most.
+ */
+function TalkToAPerson({ onClose }: { onClose: () => void }) {
+  const [message, setMessage] = useState('');
+  const [queueing, setQueueing] = useState(false);
+  const [queued, setQueued] = useState<AssistantReply | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    setQueueing(true);
+    setError(null);
+    try {
+      setQueued(await contactSupport(message.trim() || undefined));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reach customer care. Please try again.');
+    } finally {
+      setQueueing(false);
+    }
+  }
+
+  return (
+    <Card className="mt-6 p-6">
+      {queued?.supportTicketId ? (
+        <SupportHandoff ticketId={queued.supportTicketId} conversationId={queued.supportConversationId} />
+      ) : (
+        <>
+          <h2 className="mb-1 text-lg font-bold text-ink">Talk to a person</h2>
+          <p className="mb-4 text-sm text-muted">
+            Tell us what's wrong so whoever picks this up already has the context.
+          </p>
+          <textarea
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            rows={4}
+            placeholder="e.g. I was charged twice for the same booking"
+            className="w-full rounded-xl border border-black/10 p-3 text-sm outline-none focus:border-brand"
+          />
+          {error && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
+          <div className="mt-4 flex gap-2">
+            <Button onClick={submit} disabled={queueing}>
+              {queueing ? 'Connecting…' : 'Connect me'}
+            </Button>
+            <Button variant="ghost" onClick={onClose} disabled={queueing}>Cancel</Button>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }

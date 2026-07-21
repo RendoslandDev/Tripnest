@@ -1,3 +1,4 @@
+import PasswordInput from '../components/ui/PasswordInput';
 import { useState } from 'react';
 import { homeForRole } from '../lib/roleHome';
 import SocialSignIn from '../components/SocialSignIn';
@@ -238,14 +239,15 @@ export default function WelcomePage() {
                 className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand"
               />
             )}
-            <input
-              type="password"
+            <PasswordInput
               value={password}
-              onChange={(e) => { setPassword(e.target.value); setError(null); }}
+              onChange={(v) => { setPassword(v); setError(null); }}
               placeholder="Password"
-              aria-label="Password"
+              label="Password"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               required
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand"
+              className="flex items-center rounded-xl border border-gray-300 bg-white px-4 transition-colors focus-within:border-brand"
+              inputClassName="w-full bg-transparent py-3 text-sm text-ink outline-none"
             />
             {mode === 'signin' && (
               <button
@@ -257,14 +259,15 @@ export default function WelcomePage() {
               </button>
             )}
             {mode === 'signup' && (
-              <input
-                type="password"
+              <PasswordInput
                 value={confirmPassword}
-                onChange={(e) => { setConfirmPassword(e.target.value); setError(null); }}
+                onChange={(v) => { setConfirmPassword(v); setError(null); }}
                 placeholder="Confirm password"
-                aria-label="Confirm password"
+                label="Confirm password"
+                autoComplete="new-password"
                 required
-                className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand"
+                className="flex items-center rounded-xl border border-gray-300 bg-white px-4 transition-colors focus-within:border-brand"
+                inputClassName="w-full bg-transparent py-3 text-sm text-ink outline-none"
               />
             )}
             {error && <p className="text-xs text-rose-600" role="alert">{error}</p>}

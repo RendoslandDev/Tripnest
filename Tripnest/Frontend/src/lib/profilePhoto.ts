@@ -1,10 +1,13 @@
 // Client-side cache of the user's own profile photo.
 //
-// POST /api/profile/photo persists the file and GET /api/profile/me returns
-// its ProfilePhotoPath, but Core does not serve /uploads statically, so the
-// stored path 404s in the browser. Until it does, keep a downscaled copy of
-// what this browser uploaded so avatars can show it. The server copy remains
-// the source of truth (it already appears on the TripNest ID card PDF).
+// NOTE: an earlier comment here claimed Core does not serve /uploads statically and that the
+// stored path 404s. That is wrong — Program.cs calls UseStaticFiles over wwwroot, and
+// /uploads/profiles/<file> returns 200 image/jpeg. Acting on that stale assumption is why
+// avatars showed initials everywhere except the browser that did the upload.
+//
+// The SERVER path is now the source of truth (see `avatarSrc`). This cache is kept only as
+// instant local feedback: it renders the new photo immediately after upload, before the
+// session has been refreshed with the stored path.
 
 const KEY_PREFIX = 'tripnest.profilePhoto.';
 const MAX_EDGE_PX = 512;
@@ -32,4 +35,19 @@ export function getCachedProfilePhoto(userId: string | undefined): string | unde
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Resolve the best avatar source for the signed-in user.
+ *
+ * Order matters: the locally cached copy wins only because it is already decoded and shows
+ * instantly after an upload; the server path is what makes the photo appear on every other
+ * device and after clearing browser storage. Returns undefined so Avatar falls back to initials.
+ */
+export function avatarSrc(
+  userId: string | undefined,
+  serverPath: string | null | undefined,
+  toUrl: (path: string) => string,
+): string | undefined {
+  return getCachedProfilePhoto(userId) ?? (serverPath ? toUrl(serverPath) : undefined);
 }

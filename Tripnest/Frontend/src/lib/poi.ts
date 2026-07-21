@@ -1,4 +1,8 @@
 
+// The project's own plain {lat,lng} shape, not Leaflet's class — callers pass
+// bare coordinate objects, and only .lat/.lng are ever read here.
+import type { LatLng } from '../types';
+
 export type PoiCategory =
   | 'hospital' | 'pharmacy' | 'restaurant' | 'shopping' | 'school' | 'bus_stop' | 'fuel';
 

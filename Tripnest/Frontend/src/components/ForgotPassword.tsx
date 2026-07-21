@@ -1,3 +1,4 @@
+import PasswordInput from './ui/PasswordInput';
 import { useState } from 'react';
 import { requestPasswordReset, resetPassword } from '../store/authStore';
 
@@ -52,7 +53,16 @@ export default function ForgotPassword({ onDone }: { onDone: () => void }) {
       ) : (
         <>
           <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Reset code" required className={input} />
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password" required className={input} />
+          <PasswordInput
+            value={password}
+            onChange={setPassword}
+            placeholder="New password"
+            label="New password"
+            autoComplete="new-password"
+            required
+            className={`${input} flex items-center gap-2 focus-within:border-brand`}
+            inputClassName="w-full bg-transparent text-sm text-ink outline-none"
+          />
         </>
       )}
       {error && <p className="text-xs text-rose-600" role="alert">{error}</p>}

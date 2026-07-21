@@ -9,6 +9,12 @@ export interface Session {
   email: string;
   name: string;
   role: Role;
+  /**
+   * Server-stored profile photo path, servable at /uploads/... Carried on the session so every
+   * avatar in the app can show the real picture — it previously came only from a browser-local
+   * cache, so the photo disappeared on any other device.
+   */
+  photoPath?: string | null;
   /** Ghana Card identity verification (gates landlord/agent/caretaker actions). */
   verified: boolean;
   emailVerified: boolean;
@@ -28,6 +34,7 @@ interface LoginData {
   emailVerified: boolean;
   phoneVerified: boolean;
   tripNestId?: string | null;
+  profilePhotoPath?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,6 +83,7 @@ function toSession(d: LoginData): Session {
     emailVerified: d.emailVerified,
     phoneVerified: d.phoneVerified,
     tripNestId: d.tripNestId,
+    photoPath: d.profilePhotoPath,
   };
 }
 
@@ -167,6 +175,7 @@ export async function refreshSessionFromServer(): Promise<void> {
     const me = await apiGet<{
       fullName: string; email: string; isVerified: boolean;
       emailVerified: boolean; phoneVerified: boolean; tripNestId?: string | null;
+      profilePhotoPath?: string | null;
     }>('/api/profile/me');
     updateSession({
       name: me.fullName,
@@ -175,6 +184,7 @@ export async function refreshSessionFromServer(): Promise<void> {
       emailVerified: me.emailVerified,
       phoneVerified: me.phoneVerified,
       tripNestId: me.tripNestId,
+      photoPath: me.profilePhotoPath,
     });
   } catch { /* token invalid → the client's 401 path will clear us */ }
 }

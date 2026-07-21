@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import ClaimsReviewSection from '../../components/admin/ClaimsReviewSection';
+import DisputeBrief from '../../components/admin/DisputeBrief';
+import { SkeletonList } from '../../components/ui/Loading';
 import { getDisputedEscrows, resolveDispute, refundEscrow } from '../../api/adminWorkspace';
 import type { EscrowResponseDto } from '../../api/escrow';
 import { useAsync } from '../../hooks/useAsync';
@@ -24,6 +26,7 @@ export default function DisputesPage() {
         errorMessage="Failed to load the dispute queue."
         emptyMessage="No open disputes — nothing needs your attention."
         isEmpty={(rows) => rows.length === 0}
+        skeleton={<SkeletonList rows={3} />}
       >
         {(rows) => <Queue initial={rows} />}
       </AsyncBoundary>
@@ -89,6 +92,7 @@ function Queue({ initial }: { initial: EscrowResponseDto[] }) {
               </Button>
             </div>
           </div>
+          <DisputeBrief escrowId={r.escrowId} />
           {refunding === r.escrowId && (
             <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-4 sm:flex-row">
               <input

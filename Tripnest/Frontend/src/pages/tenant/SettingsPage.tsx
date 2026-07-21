@@ -1,3 +1,4 @@
+import PasswordInput from '../../components/ui/PasswordInput';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/ui/Card';
@@ -164,21 +165,25 @@ export default function SettingsPage() {
         <div className="px-6 py-5">
           {changingPassword ? (
             <form onSubmit={savePassword} className="max-w-sm space-y-3">
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={setCurrentPassword}
                 placeholder="Current password"
-                className={SELECT_CLASS}
+                label="Current password"
+                autoComplete="current-password"
+                className={`${SELECT_CLASS} flex items-center gap-2 focus-within:border-brand`}
+                inputClassName="w-full bg-transparent text-sm text-ink outline-none"
               />
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={setNewPassword}
                 placeholder="New password"
-                className={SELECT_CLASS}
+                label="New password"
+                autoComplete="new-password"
+                className={`${SELECT_CLASS} flex items-center gap-2 focus-within:border-brand`}
+                inputClassName="w-full bg-transparent text-sm text-ink outline-none"
               />
               {passwordError && <p className="text-sm text-rose-600" role="alert">{passwordError}</p>}
               <div className="flex gap-2">

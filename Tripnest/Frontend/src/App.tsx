@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { getSession, refreshSessionFromServer } from './store/authStore';
 import MarketplaceLayout from './layouts/MarketplaceLayout';
 import DashboardLayout from './layouts/DashboardLayout';
 import LandlordLayout from './layouts/LandlordLayout';
@@ -45,6 +47,8 @@ import ProfilePage from './pages/tenant/ProfilePage';
 import SettingsPage from './pages/tenant/SettingsPage';
 import HelpPage from './pages/tenant/HelpPage';
 import RoleWorkspaceLayout from './layouts/RoleWorkspaceLayout';
+import WorkspaceAccountPage from './pages/WorkspaceAccountPage';
+import NotificationsPageShared from './pages/tenant/NotificationsPage';
 import WorkspaceMessagesPage from './components/workspace/WorkspaceMessagesPage';
 import { AGENT_NAV, CARETAKER_NAV, ADMIN_NAV } from './components/workspace/roleNavs';
 import AgentHomePage from './pages/agent/AgentHomePage';
@@ -117,6 +121,17 @@ const AUTH_ONLY_TENANT_PATHS = new Set([
 ]);
 
 export default function App() {
+  // Reconcile the cached session with the server once on start.
+  //
+  // The session is persisted in localStorage for instant paint, so it can be arbitrarily
+  // stale: it kept showing initials after a photo was uploaded on another device, and kept
+  // stale verification flags after verifying elsewhere. This refresh previously only ran at
+  // the end of a verification flow, so nothing else ever reconciled it. Best-effort — on
+  // failure the cached session stands, and the client's 401 path still handles a dead token.
+  useEffect(() => {
+    if (getSession()) void refreshSessionFromServer();
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -171,6 +186,7 @@ export default function App() {
           <Route path="reviews" element={<ReviewsPage />} />
           <Route path="settings" element={<LandlordSettingsPage />} />
           <Route path="help" element={<LandlordHelpPage />} />
+          <Route path="notifications" element={<NotificationsPageShared />} />
         </Route>
 
         {/* Role workspaces — where homeForRole sends agents, caretakers and admins */}
@@ -188,12 +204,13 @@ export default function App() {
           <Route path="messages" element={<WorkspaceMessagesPage basePath="/agent/messages" subtitle="Chat with tenants about viewings and walkthroughs." />} />
           <Route path="messages/:conversationId" element={<WorkspaceMessagesPage basePath="/agent/messages" subtitle="Chat with tenants about viewings and walkthroughs." />} />
           <Route path="profile" element={<AgentProfilePage />} />
+          <Route path="notifications" element={<NotificationsPageShared />} />
         </Route>
         <Route
           path="/caretaker"
           element={
             <RequireAuth role="caretaker" verified>
-              <RoleWorkspaceLayout nav={CARETAKER_NAV} roleLabel="Caretaker" accountPath="/caretaker" />
+              <RoleWorkspaceLayout nav={CARETAKER_NAV} roleLabel="Caretaker" accountPath="/caretaker/account" />
             </RequireAuth>
           }
         >
@@ -201,6 +218,16 @@ export default function App() {
           <Route path="requests" element={<ServiceRequestsPage />} />
           <Route path="messages" element={<WorkspaceMessagesPage basePath="/caretaker/messages" subtitle="Chat with tenants and landlords about your assignments." />} />
           <Route path="messages/:conversationId" element={<WorkspaceMessagesPage basePath="/caretaker/messages" subtitle="Chat with tenants and landlords about your assignments." />} />
+          <Route path="notifications" element={<NotificationsPageShared />} />
+          <Route
+            path="account"
+            element={
+              <WorkspaceAccountPage
+                roleLabel="Caretaker"
+                blurb="Your identity, signature and language. Verified caretakers get more work — landlords filter on it."
+              />
+            }
+          />
         </Route>
         {/* Admins are exempt from identity verification (Core's RequireVerified
             gates Landlord/Agent/Caretaker only). */}
@@ -208,7 +235,7 @@ export default function App() {
           path="/admin"
           element={
             <RequireAuth role="admin">
-              <RoleWorkspaceLayout nav={ADMIN_NAV} roleLabel="Admin" accountPath="/admin" />
+              <RoleWorkspaceLayout nav={ADMIN_NAV} roleLabel="Admin" accountPath="/admin/account" />
             </RequireAuth>
           }
         >
@@ -219,6 +246,16 @@ export default function App() {
           <Route path="messages" element={<WorkspaceMessagesPage basePath="/admin/messages" subtitle="Chat with users about escalations and disputes." />} />
           <Route path="messages/:conversationId" element={<WorkspaceMessagesPage basePath="/admin/messages" subtitle="Chat with users about escalations and disputes." />} />
           <Route path="audit" element={<AuditLogsPage />} />
+          <Route path="notifications" element={<NotificationsPageShared />} />
+          <Route
+            path="account"
+            element={
+              <WorkspaceAccountPage
+                roleLabel="Admin"
+                blurb="Your admin identity and preferences. Your name is what users see when you accept their support chat."
+              />
+            }
+          />
         </Route>
 
         {/* Host management dashboard — landlord-only */}

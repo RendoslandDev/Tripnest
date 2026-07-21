@@ -14,15 +14,25 @@ export interface AgentDashboardDto {
   };
 }
 
+/**
+ * Mirrors CaretakerDashboardResponse exactly.
+ *
+ * This previously declared `earningsThisMonth` and `recentActivity`, neither of which the
+ * server has ever sent — so the dashboard crashed reading `recentActivity.message` off
+ * undefined. The real fields are below.
+ */
 export interface CaretakerDashboardDto {
   totalServiceRequests: number;
   activeServiceRequests: number;
   completedServiceRequests: number;
   pendingRequests: number;
+  /** Jobs finished this calendar month. */
+  completedThisMonth: number;
   averageRating: number;
   totalReviews: number;
-  earningsThisMonth: number;
-  recentActivity: { message: string };
+  /** Contracted monthly compensation summed across active engagements — not cash received. */
+  monthlyCompensation: number;
+  activeEngagements: number;
 }
 
 export interface AdminStatsDto {
@@ -55,3 +65,32 @@ export const getCaretakerDashboard = () =>
 
 export const getAdminStats = () =>
   apiGet<AdminStatsDto>('/api/admin/stats');
+
+/**
+ * Landlord home dashboard: portfolio counts, booking funnel, escrow position and the
+ * five most recent listings.
+ *
+ * `pendingWalkthroughs` counts properties that HAVE a walkthrough (the name is the
+ * server's), and `escrowHeld` is money still in escrow — not earnings.
+ */
+export interface LandlordDashboardDto {
+  totalProperties: number;
+  activeProperties: number;
+  totalBookings: number;
+  confirmedBookings: number;
+  completedBookings: number;
+  pendingWalkthroughs: number;
+  escrowHeld: number;
+  escrowReleased: number;
+  openDisputes: number;
+  recentProperties: {
+    id: string;
+    title: string;
+    status: number;
+    dailyRate?: number | null;
+    monthlyRent: number;
+  }[];
+}
+
+export const getLandlordDashboard = () =>
+  apiGet<LandlordDashboardDto>('/api/personaldashboard/landlord');

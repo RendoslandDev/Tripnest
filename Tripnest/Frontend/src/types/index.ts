@@ -337,7 +337,7 @@ export interface LandlordTenant {
   name: string;
   property: string;
   email: string;
-  phone: string;
+  // No phone — the server stopped exposing tenant numbers; contact goes through in-app chat.
   since: string;
   leaseEnd: string;
   monthlyRent: number;

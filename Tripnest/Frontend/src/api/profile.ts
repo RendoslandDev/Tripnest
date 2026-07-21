@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut, apiUpload } from './client';
+import { apiDownload, apiGet, apiPost, apiPut, apiUpload } from './client';
 
 // Own-profile endpoints (api/profile). Email is not editable server-side; the
 // PUT accepts name/phone/bio/username/preferredLanguage only.
@@ -89,4 +89,36 @@ export function sendStudentOtp(studentEmail: string): Promise<unknown> {
 
 export function verifyStudentOtp(code: string): Promise<unknown> {
   return apiPost('/api/auth/student/verify-otp', { code });
+}
+
+// ---- Verified-member ID card ------------------------------------------------------------------
+
+/**
+ * Downloads the TripNest member ID card as a PDF. Requires a verified identity — the server
+ * 400s with an explanatory message when `isVerified` is false or no TripNestId was minted.
+ *
+ * This is the TripNest credential, NOT the Ghana Card: Core never serves Ghana Card imagery.
+ */
+export function downloadIdCard(tripNestId?: string | null): Promise<void> {
+  const name = tripNestId ? `tripnest-id-${tripNestId}.pdf` : 'tripnest-id-card.pdf';
+  return apiDownload('/api/profile/id-card', name);
+}
+
+/**
+ * The identity encoded in the current JWT (id, name, email, role). Cheap — it reads the
+ * token's claims and never touches the database.
+ *
+ * Prefer `getMyProfile()` for anything the user can change or that must be current:
+ * verification flags and profile edits live in the DB and won't be reflected here until
+ * the token is reissued.
+ */
+export interface AuthClaimsDto {
+  userId: string;
+  fullName: string;
+  email: string;
+  role: number;
+}
+
+export function getAuthClaims(): Promise<AuthClaimsDto> {
+  return apiGet<AuthClaimsDto>('/api/auth/me');
 }

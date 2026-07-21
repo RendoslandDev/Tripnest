@@ -13,6 +13,13 @@ export async function getAgreements(): Promise<Agreement[]> {
   return dtos.map((dto) => mapAgreement(dto, byId.get(dto.bookingId)));
 }
 
+/** A single agreement — either party only. */
+export async function getAgreement(id: string): Promise<Agreement> {
+  const dto = await apiGet<AgreementResponseDto>(`/api/agreements/${id}`);
+  const booking = (await getBookings().catch(() => [])).find((b) => b.id === dto.bookingId);
+  return mapAgreement(dto, booking);
+}
+
 /** Adds the caller's stored signature to the agreement (400 if they haven't set one on their profile). */
 export function signAgreement(id: string): Promise<unknown> {
   return apiPost(`/api/agreements/${id}/sign`);

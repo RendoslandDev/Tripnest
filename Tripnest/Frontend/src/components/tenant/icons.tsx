@@ -214,3 +214,55 @@ export function AmenityIcon({ name, size = 14, className }: { name: string } & I
   const Cmp = AMENITY_ICONS[name.toLowerCase()] ?? CheckIcon;
   return <Cmp size={size} className={className} />;
 }
+
+/** Camera — the change-photo affordance on profile avatars. */
+export const CameraIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2a1 1 0 0 0 .83-.45l.94-1.4A1 1 0 0 1 9.3 4.7h5.4a1 1 0 0 1 .83.45l.94 1.4a1 1 0 0 0 .83.45h2.2A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
+    <circle cx="12" cy="13" r="3.4" />
+  </Icon>
+);
+
+/**
+ * Fountain pen laying down a signature — used wherever the stored signature appears.
+ * The nib sits on a ruled line with a written stroke trailing from it, so it reads as
+ * "sign here" rather than a generic pencil.
+ */
+export const SignaturePenIcon = (p: IconProps) => (
+  <Icon {...p}>
+    {/* the written stroke */}
+    <path d="M3 16.2c1.6.3 2.5-.6 3.1-1.9.6-1.3 1-2.8 1.9-2.7.9.1.7 1.8 1.5 2.2.9.4 1.7-.9 2.6-.5" />
+    {/* nib + barrel */}
+    <path d="M14.2 13.6 19.6 8.2a1.9 1.9 0 0 0 0-2.7l-.6-.6a1.9 1.9 0 0 0-2.7 0l-5.4 5.4-.7 3.9z" />
+    <path d="M10.9 10.3l2.8 2.8" />
+    {/* the line being signed on */}
+    <path d="M3 20h18" />
+  </Icon>
+);
+
+/** Eye / eye-off — the show-hide toggle on password fields. */
+export const EyeIcon = ({ off = false, ...p }: IconProps & { off?: boolean }) => (
+  <Icon {...p}>
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+    {off && <line x1="3" y1="3" x2="21" y2="21" />}
+  </Icon>
+);
+
+/** Speaker — the read-aloud control. `muted` shows the stop/!playing state. */
+export const SpeakerIcon = ({ muted = false, ...p }: IconProps & { muted?: boolean }) => (
+  <Icon {...p}>
+    <path d="M11 5 6 9H3v6h3l5 4z" />
+    {muted ? (
+      <>
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
+      </>
+    ) : (
+      <>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+      </>
+    )}
+  </Icon>
+);

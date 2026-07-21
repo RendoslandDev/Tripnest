@@ -66,7 +66,8 @@ const STRINGS: Record<string, Entry> = {
   'Dashboard': { tw: 'Dwumadibea', fr: 'Tableau de bord' },
   'Search Properties': { tw: 'Hwehwɛ afie', fr: 'Rechercher des logements' },
   'Nearby': { tw: 'Ɛbɛn ha', fr: 'À proximité' },
-  'Saved Listings': { tw: 'Nea woakora', fr: 'Annonces enregistrées' },
+  // Duplicated further down until now; the later entry won, so that wording is kept here.
+  'Saved Listings': { tw: 'Afie a woakora', fr: 'Annonces enregistrées' },
   'Bookings': { tw: 'Adan a woagye', fr: 'Réservations' },
   'Messages': { tw: 'Nkrasɛm', ga: 'Saji', fr: 'Messages' },
   'Agreements': { tw: 'Apam', fr: 'Contrats' },
@@ -207,9 +208,6 @@ const STRINGS: Record<string, Entry> = {
   'Completed': { tw: 'Awie', fr: 'Terminée' },
   'View property': { tw: 'Hwɛ ofie no', fr: 'Voir le logement' },
   'No bookings yet.': { tw: 'Adan biara nni ha.', fr: 'Aucune réservation pour l\'instant.' },
-
-  // Saved listings
-  'Saved Listings': { tw: 'Afie a woakora', fr: 'Annonces enregistrées' },
 
   // Empty states
   'You haven’t saved any listings yet.': {
