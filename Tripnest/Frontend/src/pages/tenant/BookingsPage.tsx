@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { BookingStatus } from '../../types';
+import type { Booking, BookingStatus } from '../../types';
 import { getBookings } from '../../api/bookings';
 import { useAsync } from '../../hooks/useAsync';
 import AsyncBoundary from '../../components/AsyncBoundary';
@@ -10,6 +10,7 @@ import Badge, { type BadgeTone } from '../../components/ui/Badge';
 import { formatCedi } from '../../lib/format';
 import { useT } from '../../lib/i18n';
 import { CalendarIcon, MapPinIcon, UserIcon } from '../../components/tenant/icons';
+import ReviewDialog from '../../components/tenant/ReviewDialog';
 
 const TABS: { id: BookingStatus | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -29,6 +30,8 @@ const STATUS: Record<BookingStatus, { tone: BadgeTone; label: string }> = {
 export default function BookingsPage() {
   const state = useAsync(getBookings, []);
   const [tab, setTab] = useState<BookingStatus | 'all'>('all');
+  const [reviewing, setReviewing] = useState<Booking | null>(null);
+  const [reviewed, setReviewed] = useState<Set<string>>(new Set());
   const t = useT();
 
   return (
@@ -63,8 +66,10 @@ export default function BookingsPage() {
           ) : (
             <div className="space-y-4">
               {rows.map((b) => (
-                <Card key={b.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-                  <div className="h-24 w-full shrink-0 rounded-lg bg-gradient-to-br from-brand-50 to-gray-200 sm:w-36" />
+                <Card key={b.id} className="flex flex-col gap-4 p-5 transition-shadow hover:shadow-md sm:flex-row sm:items-center">
+                  <div className="flex h-24 w-full shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-100 to-emerald-50 text-brand/40 sm:w-36">
+                    <CalendarIcon size={26} />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <h3 className="font-semibold text-ink">{b.property}</h3>
@@ -82,9 +87,17 @@ export default function BookingsPage() {
                       {formatCedi(b.amount)}
                       <span className="text-xs font-normal text-muted"> / {b.period}</span>
                     </span>
-                    <Link to={`/property/${b.propertyId}`}>
-                      <Button size="sm" variant="ghost">{t('View property')}</Button>
-                    </Link>
+                    <div className="flex gap-2">
+                      {/* Reviews are only allowed on completed stays — the "past" status here —
+                          matching the server's rule (it rejects anything else). */}
+                      {b.status === 'past' && !reviewed.has(b.id) && (
+                        <Button size="sm" onClick={() => setReviewing(b)}>{t('Write a review')}</Button>
+                      )}
+                      {reviewed.has(b.id) && <Badge tone="green">Reviewed</Badge>}
+                      <Link to={`/property/${b.propertyId}`}>
+                        <Button size="sm" variant="ghost">{t('View property')}</Button>
+                      </Link>
+                    </div>
                   </div>
                 </Card>
               ))}
@@ -92,6 +105,17 @@ export default function BookingsPage() {
           );
         }}
       </AsyncBoundary>
+
+      {reviewing && (
+        <ReviewDialog
+          open
+          onClose={() => setReviewing(null)}
+          bookingId={reviewing.id}
+          propertyId={reviewing.propertyId}
+          propertyName={reviewing.property}
+          onDone={() => setReviewed((s) => new Set(s).add(reviewing.id))}
+        />
+      )}
     </div>
   );
 }

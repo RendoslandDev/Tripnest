@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { getSession, refreshSessionFromServer } from './store/authStore';
+import EulaGate from './components/EulaGate';
 import MarketplaceLayout from './layouts/MarketplaceLayout';
 import DashboardLayout from './layouts/DashboardLayout';
 import LandlordLayout from './layouts/LandlordLayout';
@@ -134,6 +135,8 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      {/* Blocks the app for a signed-in user until they accept the current EULA version. */}
+      <EulaGate />
       <Routes>
         {/* Onboarding: Explore introduces TripNest, then hands off to auth */}
         <Route path="/explore" element={<ExplorePage />} />

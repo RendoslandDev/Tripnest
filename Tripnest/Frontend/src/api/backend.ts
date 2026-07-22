@@ -322,7 +322,6 @@ export interface LandlordTenantResponseDto {
   tenantId: string;
   name?: string | null;
   email?: string | null;
-  phone?: string | null;
   property?: string | null;
   since: string;
   leaseEnd: string;

@@ -122,3 +122,10 @@ export interface AuthClaimsDto {
 export function getAuthClaims(): Promise<AuthClaimsDto> {
   return apiGet<AuthClaimsDto>('/api/auth/me');
 }
+
+// ---- EULA acceptance ------------------------------------------------------------------------
+
+/** Records that the caller accepted a EULA version. The server stamps the time for the audit trail. */
+export function acceptEula(version: string): Promise<unknown> {
+  return apiPost('/api/profile/eula/accept', { version });
+}

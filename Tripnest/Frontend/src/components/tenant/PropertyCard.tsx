@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Property } from '../../types';
 import { formatCedi } from '../../lib/format';
 import { useSavedIds, toggleSaved } from '../../store/savedStore';
-import { AmenityIcon, ShieldIcon, StarIcon } from './icons';
+import { AmenityIcon, MapPinIcon, ShieldIcon, StarIcon } from './icons';
 
 // The tour player (and its clip stores) loads on demand — most visitors
 // never open it, and it's the heaviest part of the marketplace bundle.
@@ -38,9 +38,26 @@ export default function PropertyCard({ property, initialSaved = false, onToggleS
     <>
     <Link
       to={`/property/${property.id}`}
-      className="group block overflow-hidden rounded-xl border border-gray-200 bg-white no-underline transition-shadow hover:shadow-md"
+      className="group block overflow-hidden rounded-2xl border border-black/5 bg-white no-underline shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(8,6,13,.35)]"
     >
-      <div className="relative h-40 bg-linear-to-br from-brand-50 to-gray-200">
+      <div className="relative h-48 overflow-hidden bg-gradient-to-br from-brand-100 to-emerald-50">
+        {property.photos && property.photos.length > 0 ? (
+          // The listing photo — the whole point of a rental card. Subtle zoom on hover gives the
+          // card life without shifting anything around it.
+          <img
+            src={property.photos[0]}
+            alt={property.title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          // No photo yet — a branded placeholder that still looks intentional, not broken.
+          <div className="flex h-full w-full items-center justify-center text-brand/30">
+            <ShieldIcon size={40} />
+          </div>
+        )}
+        {/* Soft bottom scrim so white pills stay legible over any photo. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/25 to-transparent" />
         {/* Click the image to start the immersive virtual tour. */}
             <button
             type="button"
@@ -78,28 +95,41 @@ export default function PropertyCard({ property, initialSaved = false, onToggleS
       </div>
 
       <div className="p-4">
-           <p className="text-[11px] font-medium text-muted">TN-ID: {property.id}</p>
-        <h3 className="mt-0.5 font-semibold text-ink">{property.title}</h3>
-        <p className="text-sm text-muted">{property.location}</p>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 flex-1 truncate font-semibold text-ink group-hover:text-brand">{property.title}</h3>
+          {property.rating > 0 && (
+            <span className="flex shrink-0 items-center gap-1 text-xs text-ink">
+              <StarIcon size={13} className="text-amber-400" />
+              <span className="font-semibold">{property.rating}</span>
+            </span>
+          )}
+        </div>
+        <p className="flex items-center gap-1 text-sm text-muted">
+          <MapPinIcon size={13} /> {property.location}
+        </p>
 
-         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
-          {property.amenities.map((a) => (
+        {/* Top three amenities only — a wall of chips is noise on a card. */}
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+          {property.amenities.slice(0, 3).map((a) => (
             <span key={a} className="flex items-center gap-1 text-xs text-muted">
               <AmenityIcon name={a} /> {a}
             </span>
           ))}
+          {property.amenities.length > 3 && (
+            <span className="text-xs text-muted">+{property.amenities.length - 3} more</span>
+          )}
         </div>
 
-        <div className="mt-3 flex items-end justify-between">
-          <p className="font-bold text-brand">
+        <div className="mt-3 flex items-end justify-between border-t border-gray-100 pt-3">
+          <p className="text-lg font-bold text-ink">
             {formatCedi(property.price)}
-                <span className="text-xs font-normal text-muted"> / {property.period}</span>
+            <span className="text-xs font-normal text-muted"> / {property.period}</span>
           </p>
-          <span className="flex items-center gap-1 text-xs text-ink">
-            <StarIcon size={13} className="text-amber-400" />
-            <span className="font-semibold">{property.rating}</span>
-            <span className="text-muted">({property.reviews} reviews)</span>
-          </span>
+          {property.reviews > 0 && (
+            <span className="text-xs text-muted">
+              {property.reviews} review{property.reviews === 1 ? '' : 's'}
+            </span>
+          )}
         </div>
       </div>
     </Link>

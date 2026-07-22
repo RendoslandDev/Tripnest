@@ -20,6 +20,8 @@ export interface Session {
   emailVerified: boolean;
   phoneVerified: boolean;
   tripNestId?: string | null;
+  /** EULA version the user last accepted; the gate re-prompts when it differs from current. */
+  eulaAcceptedVersion?: string | null;
 }
 
 // Wire shape of POST /auth/login and /auth/refresh-token responses.
@@ -35,6 +37,7 @@ interface LoginData {
   phoneVerified: boolean;
   tripNestId?: string | null;
   profilePhotoPath?: string | null;
+  eulaAcceptedVersion?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,6 +87,7 @@ function toSession(d: LoginData): Session {
     phoneVerified: d.phoneVerified,
     tripNestId: d.tripNestId,
     photoPath: d.profilePhotoPath,
+    eulaAcceptedVersion: d.eulaAcceptedVersion,
   };
 }
 
@@ -176,6 +180,7 @@ export async function refreshSessionFromServer(): Promise<void> {
       fullName: string; email: string; isVerified: boolean;
       emailVerified: boolean; phoneVerified: boolean; tripNestId?: string | null;
       profilePhotoPath?: string | null;
+      eulaAcceptedVersion?: string | null;
     }>('/api/profile/me');
     updateSession({
       name: me.fullName,
@@ -185,6 +190,7 @@ export async function refreshSessionFromServer(): Promise<void> {
       phoneVerified: me.phoneVerified,
       tripNestId: me.tripNestId,
       photoPath: me.profilePhotoPath,
+      eulaAcceptedVersion: me.eulaAcceptedVersion,
     });
   } catch { /* token invalid → the client's 401 path will clear us */ }
 }
