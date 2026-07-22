@@ -101,9 +101,19 @@ const activeItem = 'bg-white border border-gray-400 font-semibold text-gray-900 
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
+  /**
+   * Collapse to an icon rail on large screens.
+   *
+   * MarketplaceLayout has always passed this, but the component never accepted it — so the
+   * tenant sidebar behaved differently from every other role's. It now matches the workspace
+   * sidebar: labels hide, icons stay, nothing disappears.
+   */
+  desktopHidden?: boolean;
 }
 
-function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
+function NavList({
+  items, onNavigate, rail = false,
+}: { items: NavItem[]; onNavigate: () => void; rail?: boolean }) {
   return (
     <nav className="flex flex-col gap-1">
       {items.map((item) => (
@@ -111,19 +121,28 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => vo
           key={item.id}
           to={`/dashboard/${item.id}`}
           onClick={onNavigate}
+          // Collapsed, the label is the only thing identifying the icon — keep it reachable
+          // by hover and by assistive tech.
+          title={rail ? item.label : undefined}
+          aria-label={rail ? item.label : undefined}
           className={({ isActive }) =>
-            `${baseItem} ${isActive ? activeItem : inactiveItem}`
+            `${baseItem} ${isActive ? activeItem : inactiveItem} ${
+              rail ? 'lg:justify-center lg:gap-0 lg:px-0' : ''
+            }`
           }
         >
           <span className="flex shrink-0 items-center justify-center">{item.icon}</span>
-          {item.label}
+          <span className={rail ? 'lg:hidden' : ''}>{item.label}</span>
         </NavLink>
       ))}
     </nav>
   );
 }
 
-export default function Sidebar({ open, onClose }: SidebarProps) {
+export default function Sidebar({ open, onClose, desktopHidden = false }: SidebarProps) {
+  // Desktop-only: a drawer you deliberately opened on mobile should keep its labels.
+  const rail = desktopHidden;
+
   return (
     <>
       {open && (
@@ -134,22 +153,22 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         />
       )}
       <aside
-        className={`static inset-y-0 left-0 z-50 flex h-screen w-[260px] min-w-[260px] flex-col overflow-y-auto border-r border-gray-200 bg-[#f8f8f8] px-5 py-8 transition-transform lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 ${
+        className={`static inset-y-0 left-0 z-50 flex h-screen w-[260px] min-w-[260px] flex-col overflow-y-auto border-r border-gray-200 bg-[#f8f8f8] py-8 transition-all lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${rail ? 'px-2 lg:w-[76px] lg:min-w-[76px]' : 'px-5'}`}
       >
-        <div className="mb-9 flex items-center gap-2.5 font-bold text-gray-900">
+        <div className={`mb-9 flex items-center gap-2.5 font-bold text-gray-900 ${rail ? 'lg:justify-center' : ''}`}>
           <Globe />
-          <span className="text-[32px] font-bold">TripNest</span>
+          <span className={`text-[32px] font-bold ${rail ? 'lg:hidden' : ''}`}>TripNest</span>
         </div>
 
-        <NavList items={PRIMARY_NAV} onNavigate={onClose} />
+        <NavList items={PRIMARY_NAV} onNavigate={onClose} rail={rail} />
         <div className="my-5 h-px bg-gray-200 " />
-        <NavList items={SECONDARY_NAV} onNavigate={onClose} />
+        <NavList items={SECONDARY_NAV} onNavigate={onClose} rail={rail} />
 
         <div className="mt-auto">
           <div className="my-5 h-px bg-gray-200" />
-          <NavList items={BOTTOM_NAV} onNavigate={onClose} />
+          <NavList items={BOTTOM_NAV} onNavigate={onClose} rail={rail} />
         </div>
       </aside>
     </>

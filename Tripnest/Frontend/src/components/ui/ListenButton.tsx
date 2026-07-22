@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSpeechSupport, speak } from '../../api/speech';
 import { getLanguage, languageToBackend, useT } from '../../lib/i18n';
+import { localSpeechFor } from '../../lib/localSpeech';
+import type { LanguageCode } from '../../api/translate';
 import { SpeakerIcon } from '../tenant/icons';
 
 /**
@@ -39,6 +41,11 @@ export default function ListenButton({
   useEffect(() => {
     let active = true;
     async function check() {
+      // An offline provider (nano-twi) makes the control available with no server round-trip.
+      if (localSpeechFor(language as LanguageCode)) {
+        if (active) setAvailable(true);
+        return;
+      }
       try {
         const support = await getSpeechSupport();
         if (active) setAvailable(support.enabled && support.languages.some((l) => l.value === language));
@@ -70,7 +77,16 @@ export default function ListenButton({
     setLoading(true);
     setError(null);
     try {
-      const url = await speak(text, language as 0 | 1 | 2 | 3);
+      // Offline first when available (free, private, works without a connection); the server
+      // route is the fallback. Either way we end up with an object URL to play.
+      const local = localSpeechFor(language as LanguageCode);
+      let url: string;
+      if (local) {
+        const blob = await local.synthesize(text, language as LanguageCode);
+        url = blob ? URL.createObjectURL(blob) : await speak(text, language as 0 | 1 | 2 | 3);
+      } else {
+        url = await speak(text, language as 0 | 1 | 2 | 3);
+      }
       urlRef.current = url;
       const audio = new Audio(url);
       audioRef.current = audio;

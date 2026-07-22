@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Listing } from '../../types';
 import { createListing, uploadListingPhotos, type NewListingInput } from '../../api/listings';
 import {
@@ -186,14 +187,14 @@ export default function AddListingModal({ onCreated, triggerLabel = '+ Add listi
     );
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center"
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label="Add a new listing"
     >
-      <Card className="my-8 w-full max-w-xl p-6">
+      <Card className="my-8 flex max-h-[85vh] w-full max-w-xl flex-col overflow-y-auto p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-ink">Add a new listing</h2>
@@ -330,6 +331,7 @@ export default function AddListingModal({ onCreated, triggerLabel = '+ Add listi
           </div>
         </form>
       </Card>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -11,14 +11,20 @@ import Button from '../../components/ui/Button';
 import Avatar from '../../components/ui/Avatar';
 import Badge from '../../components/ui/Badge';
 import ContactVerification from '../../components/ContactVerification';
+import LocationField from '../../components/ui/LocationField';
+import { GHANA_LANGUAGES, OCCUPATIONS } from '../../lib/suggestions';
 import { useT } from '../../lib/i18n';
 import {
   ShieldIcon, CheckIcon, StarIcon, MapPinIcon, MailIcon, PhoneIcon, BadgeIcon,
 } from '../../components/tenant/icons';
 
-function Field({ label, value, onChange, type = 'text', disabled = false, hint }: {
-  label: string; value: string; onChange: (v: string) => void; type?: string; disabled?: boolean; hint?: string;
+function Field({ label, value, onChange, type = 'text', disabled = false, hint, suggestions }: {
+  label: string; value: string; onChange: (v: string) => void; type?: string; disabled?: boolean;
+  hint?: string;
+  /** Offered as a datalist — suggests without constraining, the field stays free text. */
+  suggestions?: readonly string[];
 }) {
+  const listId = `f-${label.replace(/\s+/g, '-').toLowerCase()}`;
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
@@ -26,9 +32,15 @@ function Field({ label, value, onChange, type = 'text', disabled = false, hint }
         type={type}
         value={value}
         disabled={disabled}
+        list={suggestions ? listId : undefined}
         onChange={(e) => onChange(e.target.value)}
         className={`w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-ink outline-none focus:border-brand ${disabled ? 'bg-gray-50 text-muted' : ''}`}
       />
+      {suggestions && (
+        <datalist id={listId}>
+          {suggestions.map((s) => <option key={s} value={s} />)}
+        </datalist>
+      )}
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
   );
@@ -209,12 +221,33 @@ export default function ProfilePage() {
           <Card className="p-6">
             <h2 className="mb-4 text-xl font-bold text-ink">Edit your profile</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Full name" value={form.name} onChange={set('name')} />
+              {/* The server rejects a name change once identity is verified — that name is on the
+                  ID card and on every agreement signed. Say so instead of letting the save fail. */}
+              <Field
+                label="Full name"
+                value={form.name}
+                onChange={set('name')}
+                disabled={session?.verified ?? false}
+                hint={session?.verified
+                  ? 'Locked to your verified Ghana Card identity.'
+                  : 'Editable until you verify your identity.'}
+              />
               <Field label="Email" type="email" value={form.email} onChange={set('email')} disabled hint="Your sign-in email can't be changed here." />
-              <Field label="Phone" value={form.phone} onChange={set('phone')} />
-              <Field label="Location" value={form.location} onChange={set('location')} />
-              <Field label="Work" value={form.work} onChange={set('work')} />
-              <Field label="Languages" value={form.languages} onChange={set('languages')} />
+              {/* Changing this clears the verified flag server-side — you re-verify by OTP. */}
+              <Field
+                label="Phone"
+                value={form.phone}
+                onChange={set('phone')}
+                hint={session?.phoneVerified
+                  ? 'Changing your number means verifying the new one by SMS again.'
+                  : undefined}
+              />
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-ink">Location</span>
+                <LocationField value={form.location} onChange={set('location')} />
+              </label>
+              <Field label="Work" value={form.work} onChange={set('work')} suggestions={OCCUPATIONS} />
+              <Field label="Languages" value={form.languages} onChange={set('languages')} suggestions={GHANA_LANGUAGES} hint="Separate several with commas." />
             </div>
             <label className="mt-4 block">
               <span className="mb-1.5 block text-sm font-medium text-ink">About you</span>
